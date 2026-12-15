@@ -99,7 +99,6 @@ const realtimeConnectionRef = ref(realtimeDb, ".info/connected");
 const realtimeMastersRef = ref(realtimeDb, `${REALTIME_DATABASE_ROOT}/masters`);
 const realtimeSchedulesRef = ref(realtimeDb, `${REALTIME_DATABASE_ROOT}/schedules`);
 const realtimeAuditLogsRef = ref(realtimeDb, `${REALTIME_DATABASE_ROOT}/auditLogs`);
-const realtimeMessagesRef = ref(realtimeDb, `${REALTIME_DATABASE_ROOT}/messages`);
 const realtimeRemindersRef = ref(realtimeDb, `${REALTIME_DATABASE_ROOT}/reminders`);
 const realtimeTeamAccountsRef = ref(realtimeDb, `${REALTIME_DATABASE_ROOT}/teamAccounts`);
 const getLocalIsoDate = () => {
@@ -311,12 +310,13 @@ let toastSequence = 0;
 let unsubscribeMasters = null;
 let unsubscribeSchedules = null;
 let unsubscribeAuditLogs = null;
-let unsubscribeMessages = null;
 let unsubscribeReminders = null;
 let unsubscribeTeamAccounts = null;
 let unsubscribeConnection = null;
 let firebaseLoadTimeout = null;
 let currentFirebaseUser = null;
+let firebaseAuthStateResolved = false;
+let firebaseSignInPending = false;
 let firebaseBootstrapComplete = false;
 let firebaseMasterLoaded = false;
 let firebaseSchedulesLoaded = false;
@@ -341,11 +341,8 @@ let sheetJsLoadingPromise = null;
 let html2CanvasLoadingPromise = null;
 let legacyImportInProgress = false;
 let auditLogs = [];
-let teamMessages = [];
 let teamReminders = [];
-let teamChatReadSyncInProgress = false;
 let activeIncomingReminderId = "";
-let teamChatState = { selectedRecipientId: "", reminderComposerOpen: false, panelOpen: false };
 let teamAccounts = {};
 let teamAccountsLoaded = false;
 let profileMenuOpen = false;
@@ -812,19 +809,6 @@ function currentTeamAccountId() {
 
 function teamAccountById(accountId, includeInactive = true) {
   return allTeamAccounts({ includeInactive }).find((account) => account.id === String(accountId || "")) || null;
-}
-
-function availableTeamRecipients() {
-  const currentId = currentTeamAccountId();
-  return allTeamAccounts().filter((account) => account.id !== currentId);
-}
-
-function ensureSelectedTeamRecipient() {
-  const recipients = availableTeamRecipients();
-  if (!recipients.some((account) => account.id === teamChatState.selectedRecipientId)) {
-    teamChatState.selectedRecipientId = recipients[0]?.id || "";
-  }
-  return teamAccountById(teamChatState.selectedRecipientId, false);
 }
 
 function currentTeamPicName() {
@@ -1363,11 +1347,21 @@ function updateAuthForm() {
 function setAuthGate(open, message = "") {
   const gate = $("#authGate");
   const gateMessage = $("#authGateMessage");
+  const gateTitle = $("#authGateTitle");
+  const loginForm = $("#authLoginForm");
+  const checkingSession = !firebaseAuthStateResolved || Boolean(currentFirebaseUser) || firebaseSignInPending;
+
   if (gate) {
+    if (!open || checkingSession) {
+      $("#authPasswordInput").type = "password";
+      $("#loginReveal").setAttribute("aria-pressed", "false");
+    }
     gate.hidden = !open;
     gate.classList.toggle("is-hidden", !open);
     gate.setAttribute("aria-hidden", String(!open));
   }
+  if (gateTitle) gateTitle.textContent = checkingSession ? "Memeriksa sesi akun..." : "Selamat datang";
+  if (loginForm) loginForm.hidden = checkingSession;
   if (gateMessage && message) gateMessage.textContent = message;
   updateAuthForm();
 }
@@ -1381,9 +1375,6 @@ function setProfileMenuOpen(open) {
 }
 
 function updateUserChip(user) {
-  const floatingChat = $("#floatingTeamChat");
-  if (floatingChat) floatingChat.hidden = !user;
-  if (!user && teamChatState.panelOpen) setFloatingTeamChatOpen(false);
   const button = $("#profileMenuButton");
   const initial = $("#authUserInitial");
   const name = $("#authUserName");
@@ -1619,14 +1610,6 @@ function firebaseTeamStateKey(accountOrId = currentTeamAccount()) {
   return rawKey.replace(/[.#$\[\]\/]/g, "_");
 }
 
-function groupTeamMessages() {
-  return teamMessages.filter((message) => message.scope === "group" || message.chatType === "group");
-}
-
-function groupTeamReminders() {
-  return teamReminders.filter((reminder) => reminder.scope === "group" || reminder.reminderType === "group");
-}
-
 function visibleTeamReminders() {
   const currentId = currentTeamAccountId();
   return teamReminders.filter((reminder) => (
@@ -1635,12 +1618,6 @@ function visibleTeamReminders() {
     reminder.senderId === currentId ||
     reminder.recipientId === currentId
   ));
-}
-
-function groupMessageReadAt(message, account = currentTeamAccount()) {
-  if (!message || !account) return "";
-  const key = firebaseTeamStateKey(account);
-  return String(message.readBy?.[key] || message.readBy?.[account.id] || "");
 }
 
 function teamReminderRecipientState(reminder, account = currentTeamAccount()) {
@@ -1673,42 +1650,6 @@ function teamReminderRecipientStates(reminder) {
   return Object.values(reminder.recipientStates || {}).filter(Boolean);
 }
 
-function unreadTeamMessageCount() {
-  const current = currentTeamAccount();
-  if (!current) return 0;
-  return groupTeamMessages().filter((message) => (
-    message.senderId !== current.id && !groupMessageReadAt(message, current)
-  )).length;
-}
-
-function unreadTeamReminderCount() {
-  const current = currentTeamAccount();
-  if (!current) return 0;
-  return visibleTeamReminders().filter((reminder) => {
-    const state = teamReminderRecipientState(reminder, current);
-    return state?.status === "unread";
-  }).length;
-}
-
-function updateTeamChatBadges() {
-  const total = unreadTeamMessageCount() + unreadTeamReminderCount();
-  [["#teamChatNavBadge", total], ["#mobileTeamChatBadge", total], ["#teamChatTotalBadge", total], ["#floatingTeamChatBadge", total]].forEach(([selector, count]) => {
-    const badge = $(selector);
-    if (!badge) return;
-    badge.textContent = count > 99 ? "99+" : String(count);
-    badge.hidden = count <= 0;
-  });
-  const status = $("#teamChatHeaderStatus");
-  if (status) status.textContent = total ? `${total} belum dibaca` : "Grup realtime";
-}
-
-function teamMessageStatusLabel(message) {
-  if (message.senderId !== currentTeamAccountId()) return "";
-  const recipients = allTeamAccounts().filter((account) => account.id !== message.senderId);
-  const readCount = recipients.filter((account) => groupMessageReadAt(message, account)).length;
-  return recipients.length ? `Dibaca ${readCount}/${recipients.length}` : "Terkirim";
-}
-
 function teamReminderStatusLabel(reminder) {
   if (reminder.scope === "group" || reminder.reminderType === "group") {
     const current = currentTeamAccount();
@@ -1727,131 +1668,33 @@ function teamReminderStatusLabel(reminder) {
   return "Belum dibaca";
 }
 
-function renderTeamChatContacts() {
-  const participants = allTeamAccounts();
-  const memberCount = $("#teamChatGroupMemberCount");
-  const avatars = $("#teamChatGroupAvatars");
-  if (memberCount) memberCount.textContent = `${participants.length} anggota aktif`;
-  if (avatars) {
-    const visible = participants.slice(0, 5);
-    const remaining = Math.max(0, participants.length - visible.length);
-    avatars.innerHTML = `${visible.map((account) => accountAvatarMarkup(account, "team-chat-group-member-avatar")).join("")}${remaining ? `<span class="team-chat-group-member-more">+${remaining}</span>` : ""}`;
-  }
+function openPicReminders() {
+  setProfileMenuOpen(false);
+  $("#picReminders").showModal();
+  renderPicReminders();
 }
 
-function renderTeamChatConversation() {
-  const head = $("#teamChatConversationHead");
-  const list = $("#teamChatMessageList");
-  const chatForm = $("#teamChatForm");
-  const conversation = $(".floating-team-chat-conversation");
-  if (!head || !list || !chatForm) return;
-
-  const participants = allTeamAccounts();
-  chatForm.hidden = !currentTeamAccount();
-  head.innerHTML = `<div class="team-chat-active-person"><span class="team-chat-group-avatar" aria-hidden="true">PIC</span><div><p class="section-label">GRUP TIM</p><h3>Semua PIC</h3><span>${participants.length} anggota · Pesan dan reminder diterima seluruh tim.</span></div></div>`;
-
+function renderPicReminders() {
+  if (!$("#picReminders")?.open) return;
+  const list = $("#picReminderList");
+  const timeline = visibleTeamReminders().slice().sort((a,b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   const currentId = currentTeamAccountId();
-  const timeline = [
-    ...groupTeamMessages().map((item) => ({ ...item, itemType: "message", sortAt: item.createdAt })),
-    ...visibleTeamReminders().map((item) => ({ ...item, itemType: "reminder", sortAt: item.createdAt }))
-  ].sort((a, b) => String(a.sortAt || "").localeCompare(String(b.sortAt || "")));
-
   list.innerHTML = timeline.length ? timeline.map((item) => {
     const outgoing = item.senderId === currentId;
     const sender = teamAccountById(item.senderId) || { name: item.senderName || "PIC" };
-    if (item.itemType === "reminder") {
       const priority = ["normal", "important", "urgent"].includes(item.priority) ? item.priority : "normal";
       const state = teamReminderRecipientState(item);
       const canManage = Boolean(state && state.status !== "completed");
       const isGroup = item.scope === "group" || item.reminderType === "group";
       const audience = isGroup ? "untuk semua PIC" : `untuk ${escapeHTML(item.recipientName || "PIC")}`;
-      return `<article class="team-chat-reminder-message ${outgoing ? "is-outgoing" : "is-incoming"} team-chat-reminder--${priority}">
-        <div class="team-chat-reminder-top"><span>⏰ Reminder ${audience}</span><b>${escapeHTML(teamReminderStatusLabel(item))}</b></div>
-        <strong class="team-chat-message-sender">${outgoing ? "Kamu" : escapeHTML(sender.name || "PIC")}</strong>
+      return `<article class="pic-reminder-message ${outgoing ? "is-outgoing" : "is-incoming"} pic-reminder--${priority}">
+        <div class="pic-reminder-top"><span>⏰ Reminder ${audience}</span><b>${escapeHTML(teamReminderStatusLabel(item))}</b></div>
+        <strong class="pic-message-sender">${outgoing ? "Kamu" : escapeHTML(sender.name || "PIC")}</strong>
         <p>${escapeHTML(item.message || "")}</p>
         <small>${escapeHTML(formatTeamDateTime(item.createdAt))}</small>
-        ${canManage ? `<div class="team-chat-reminder-actions"><button data-team-reminder-id="${escapeHTML(item.id)}" data-team-reminder-action="read" type="button">Tandai dibaca</button><button data-team-reminder-id="${escapeHTML(item.id)}" data-team-reminder-action="complete" type="button">Selesai</button></div>` : ""}
+        ${canManage ? `<div class="pic-reminder-actions"><button data-team-reminder-id="${escapeHTML(item.id)}" data-team-reminder-action="read" type="button">Tandai dibaca</button><button data-team-reminder-id="${escapeHTML(item.id)}" data-team-reminder-action="complete" type="button">Selesai</button></div>` : ""}
       </article>`;
-    }
-    return `<article class="team-chat-message ${outgoing ? "is-outgoing" : "is-incoming"}">
-      <strong class="team-chat-message-sender">${outgoing ? "Kamu" : escapeHTML(sender.name || "PIC")}</strong>
-      <p>${escapeHTML(item.text || "")}</p>
-      <small>${escapeHTML(formatTeamDateTime(item.createdAt))}${teamMessageStatusLabel(item) ? ` · ${escapeHTML(teamMessageStatusLabel(item))}` : ""}</small>
-    </article>`;
-  }).join("") : `<div class="team-chat-empty team-chat-empty--conversation"><strong>Belum ada pesan di grup PIC.</strong><span>Kirim pesan atau buat reminder untuk seluruh tim.</span></div>`;
-
-  const composer = $("#teamReminderComposer");
-  if (composer) composer.hidden = !teamChatState.reminderComposerOpen;
-  conversation?.classList.toggle("is-reminder-composer-open", teamChatState.reminderComposerOpen);
-  chatForm.hidden = teamChatState.reminderComposerOpen || !currentTeamAccount();
-  const composerTitle = $("#teamReminderComposerTitle");
-  if (composerTitle) composerTitle.textContent = "Kirim reminder ke semua PIC";
-  window.requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
-}
-
-function renderTeamChat() {
-  renderTeamChatContacts();
-  renderTeamChatConversation();
-  updateTeamChatBadges();
-  if (teamChatState.panelOpen) markGroupMessagesRead();
-}
-
-function setFloatingTeamChatOpen(open) {
-  const panel = $("#teamChatPanel");
-  const launcher = $("#teamChatLauncher");
-  if (!panel || !launcher) return;
-
-  teamChatState.panelOpen = Boolean(open);
-  launcher.setAttribute("aria-expanded", String(teamChatState.panelOpen));
-  launcher.setAttribute("aria-label", teamChatState.panelOpen ? "Tutup chat grup PIC" : "Buka chat grup PIC");
-
-  if (teamChatState.panelOpen) {
-    panel.hidden = false;
-    panel.setAttribute("aria-hidden", "false");
-    window.requestAnimationFrame(() => panel.classList.add("is-open"));
-    renderTeamChat();
-  } else {
-    panel.classList.remove("is-open");
-    panel.setAttribute("aria-hidden", "true");
-    teamChatState.reminderComposerOpen = false;
-    window.setTimeout(() => {
-      if (!teamChatState.panelOpen) panel.hidden = true;
-    }, 180);
-  }
-}
-
-function toggleFloatingTeamChat() {
-  setFloatingTeamChatOpen(!teamChatState.panelOpen);
-}
-
-async function sendTeamChatMessage(event) {
-  event?.preventDefault();
-  const sender = currentTeamAccount();
-  const input = $("#teamChatMessageInput");
-  const text = normalizeWhitespace(input?.value).slice(0, 1000);
-  if (!sender || !text) {
-    showToast({ message: "Tulis pesan terlebih dahulu.", type: "warning" });
-    return;
-  }
-  const createdAt = nowIso();
-  const id = `MSG-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-  const senderStateKey = firebaseTeamStateKey(sender);
-  const record = cleanFirebaseValue({
-    id,
-    scope: "group",
-    senderId: sender.id,
-    senderName: sender.name,
-    text,
-    createdAt,
-    readBy: senderStateKey ? { [senderStateKey]: createdAt } : {}
-  });
-  try {
-    await update(realtimeMessagesRef, { [id]: record });
-    if (input) input.value = "";
-  } catch (error) {
-    console.error("Pesan tidak dapat dikirim.", error);
-    showToast({ message: "Pesan belum terkirim. Periksa Firebase Rules dan koneksi internet.", type: "error" });
-  }
+  }).join("") : "<p>Belum ada reminder.</p>";
 }
 
 async function sendTeamReminder(event) {
@@ -1902,37 +1745,11 @@ async function sendTeamReminder(event) {
     await update(realtimeRemindersRef, { [id]: record });
     if (messageInput) messageInput.value = "";
     if ($("#teamReminderPriorityInput")) $("#teamReminderPriorityInput").value = "normal";
-    teamChatState.reminderComposerOpen = false;
-    renderTeamChatConversation();
+    $("#picReminders").close();
     showToast({ message: `Reminder berhasil dikirim ke ${recipients.length} PIC.`, type: "success" });
   } catch (error) {
     console.error("Reminder tidak dapat dikirim.", error);
     showToast({ message: "Reminder belum terkirim. Periksa Firebase Rules dan koneksi internet.", type: "error" });
-  }
-}
-
-async function markGroupMessagesRead() {
-  const current = currentTeamAccount();
-  if (!current || teamChatReadSyncInProgress) return;
-  const unread = groupTeamMessages().filter((message) => (
-    message.senderId !== current.id && !groupMessageReadAt(message, current)
-  ));
-  if (!unread.length) return;
-  teamChatReadSyncInProgress = true;
-  const readAt = nowIso();
-  const stateKey = firebaseTeamStateKey(current);
-  const updates = {};
-  unread.forEach((message) => {
-    updates[`messages/${message.id}/readBy/${stateKey}`] = readAt;
-    message.readBy = { ...(message.readBy || {}), [stateKey]: readAt };
-  });
-  updateTeamChatBadges();
-  try {
-    await update(realtimeRootRef, updates);
-  } catch (error) {
-    console.error("Status baca chat grup gagal diperbarui.", error);
-  } finally {
-    teamChatReadSyncInProgress = false;
   }
 }
 
@@ -2025,8 +1842,7 @@ async function updateTeamReminderStatus(reminderId, action) {
     });
   }
 
-  updateTeamChatBadges();
-  if (teamChatState.panelOpen) renderTeamChat();
+  renderPicReminders();
   try {
     await update(realtimeRootRef, updates);
   } catch (error) {
@@ -2040,7 +1856,7 @@ async function handleIncomingReminderModalAction(action) {
   if (!reminder) return;
   if (action === "open") {
     await updateTeamReminderStatus(reminder.id, "read");
-    setFloatingTeamChatOpen(true);
+    openPicReminders();
     return;
   }
   await updateTeamReminderStatus(reminder.id, action);
@@ -2584,7 +2400,6 @@ function stopRealtimeDatabaseListeners() {
   if (unsubscribeMasters) unsubscribeMasters();
   if (unsubscribeSchedules) unsubscribeSchedules();
   if (unsubscribeAuditLogs) unsubscribeAuditLogs();
-  if (unsubscribeMessages) unsubscribeMessages();
   if (unsubscribeReminders) unsubscribeReminders();
   if (unsubscribeTeamAccounts) unsubscribeTeamAccounts();
   if (unsubscribeConnection) unsubscribeConnection();
@@ -2592,7 +2407,6 @@ function stopRealtimeDatabaseListeners() {
   unsubscribeMasters = null;
   unsubscribeSchedules = null;
   unsubscribeAuditLogs = null;
-  unsubscribeMessages = null;
   unsubscribeReminders = null;
   unsubscribeTeamAccounts = null;
   unsubscribeConnection = null;
@@ -2658,8 +2472,7 @@ function subscribeToRealtimeDatabase() {
     await ensureCurrentTeamProfile();
     if (currentFirebaseUser && currentTeamAccount()?.active) setAuthGate(false);
     updateUserChip(currentFirebaseUser);
-    updateTeamChatBadges();
-    if (teamChatState.panelOpen) renderTeamChat();
+    renderPicReminders();
     if ($("#profileModalBackdrop")?.classList.contains("open")) renderProfileModal();
     populateSelects();
   }, (error) => {
@@ -2678,25 +2491,12 @@ function subscribeToRealtimeDatabase() {
     if (activeView === "auditlog") showToast({ message: "Audit Log tidak dapat dimuat. Periksa Firebase Rules.", type: "warning" });
   });
 
-  unsubscribeMessages = onValue(realtimeMessagesRef, (snapshot) => {
-    const rawMessages = snapshot.exists() ? snapshot.val() : {};
-    teamMessages = Object.entries(rawMessages || {})
-      .map(([id, record]) => ({ id, ...(record || {}) }))
-      .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
-    updateTeamChatBadges();
-    if (teamChatState.panelOpen) renderTeamChat();
-  }, (error) => {
-    console.error("Chat Tim tidak dapat dimuat.", error);
-    if (teamChatState.panelOpen) showToast({ message: "Chat Tim tidak dapat dimuat. Periksa Firebase Rules.", type: "warning" });
-  });
-
   unsubscribeReminders = onValue(realtimeRemindersRef, (snapshot) => {
     const rawReminders = snapshot.exists() ? snapshot.val() : {};
     teamReminders = Object.entries(rawReminders || {})
       .map(([id, record]) => ({ id, ...(record || {}) }))
       .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
-    updateTeamChatBadges();
-    if (teamChatState.panelOpen) renderTeamChat();
+    renderPicReminders();
     renderIncomingTeamReminderModal();
   }, (error) => {
     console.error("Reminder Tim tidak dapat dimuat.", error);
@@ -2765,6 +2565,8 @@ async function signInWithPassword(event) {
   }
 
   try {
+    firebaseSignInPending = true;
+    setAuthGate(true, "Memeriksa akun...");
     if (signInButton) {
       signInButton.disabled = true;
       signInButton.textContent = "Memeriksa akun...";
@@ -2774,6 +2576,7 @@ async function signInWithPassword(event) {
     setAuthGate(true, "Login berhasil. Memeriksa profil akun...");
     setFirebaseStatus("connecting", "Memuat data");
   } catch (error) {
+    firebaseSignInPending = false;
     console.error("Login akun tim gagal.", error);
     const loginMessage = error?.code === "auth/invalid-credential"
       ? "Username atau password tidak sesuai."
@@ -2796,22 +2599,22 @@ async function signOutFromFirebase() {
 
 function initializeFirebaseRealtime() {
   firebaseBootstrapComplete = true;
-  setAuthGate(true, "Masukkan username dan password akun tim.");
-  setFirebaseStatus("connecting", "Menunggu login");
+  updateAuthForm();
+  setFirebaseStatus("connecting", "Memeriksa sesi");
 
   onAuthStateChanged(firebaseAuth, (user) => {
+    firebaseAuthStateResolved = true;
+    firebaseSignInPending = false;
     currentFirebaseUser = user;
     updateUserChip(user);
 
     if (!user) {
       stopRealtimeDatabaseListeners();
-      teamMessages = [];
       teamReminders = [];
-      teamChatState = { selectedRecipientId: "", reminderComposerOpen: false, panelOpen: false };
       teamAccounts = {};
       teamAccountsLoaded = false;
       closeIncomingTeamReminderModal();
-      updateTeamChatBadges();
+      $("#picReminders")?.close();
       state.plotings = [];
       state.masters = normalizeMasters(defaultMasters, []);
       renderAll();
@@ -2820,7 +2623,6 @@ function initializeFirebaseRealtime() {
       return;
     }
 
-    ensureSelectedTeamRecipient();
     // Tampilkan cache akun ini lebih dulu agar dashboard tidak menunggu seluruh
     // snapshot database. Data cache langsung diganti oleh snapshot realtime terbaru.
     const restoredFromCache = hydrateRealtimeCache(user);
@@ -4360,7 +4162,7 @@ function renderAll() {
   $("#operationDate").value = state.operationDate;
   renderActiveView();
   renderCurrentPicOverdueReminderCard();
-  updateTeamChatBadges();
+  renderPicReminders();
   renderIncomingTeamReminderModal();
   updatePageTitle();
   updateNavState(activeView);
@@ -6154,6 +5956,12 @@ function exportPicExcel() {
 }
 
 function bindAuthenticationEvents() {
+  $("#loginReveal").addEventListener("click", (event) => {
+    const input = $("#authPasswordInput");
+    const visible = input.type === "password";
+    input.type = visible ? "text" : "password";
+    event.currentTarget.setAttribute("aria-pressed", String(visible));
+  });
   $("#authLoginForm")?.addEventListener("submit", signInWithPassword);
   $("#authUsernameInput")?.addEventListener("input", updateAuthForm);
   $("#authPasswordInput")?.addEventListener("input", updateAuthForm);
@@ -6217,21 +6025,8 @@ function bindEvents() {
   $("#scheduleEditDateInput").addEventListener("change", syncScheduleSlideControls);
   $("#scheduleSlideToggle").addEventListener("change", syncScheduleSlideControls);
   $("#masterForm").addEventListener("submit", addMasterValue);
-  $("#teamChatForm")?.addEventListener("submit", sendTeamChatMessage);
-  $("#teamChatMessageInput")?.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
-    event.preventDefault();
-    if (!event.currentTarget.value.trim()) return;
-    event.currentTarget.form?.requestSubmit();
-  });
+  $("#openPicReminders").addEventListener("click", openPicReminders);
   $("#teamReminderForm")?.addEventListener("submit", sendTeamReminder);
-  $("#teamChatLauncher")?.addEventListener("click", toggleFloatingTeamChat);
-  $("#closeTeamChatPanel")?.addEventListener("click", () => setFloatingTeamChatOpen(false));
-  $("#openTeamReminderComposerButton")?.addEventListener("click", () => {
-    teamChatState.reminderComposerOpen = true;
-    renderTeamChatConversation();
-    $("#teamReminderMessageInput")?.focus();
-  });
   $("#addScheduleButton").addEventListener("click", () => {
     addScheduleRow(addDays(state.operationDate, 1), 1, "Planned", "");
     if (!$("#multiDatePicker")?.hidden) renderMultiDatePicker();
@@ -6373,8 +6168,7 @@ function bindEvents() {
     }
     const closeReminderComposer = event.target.closest("[data-close-team-reminder-composer]");
     if (closeReminderComposer) {
-      teamChatState.reminderComposerOpen = false;
-      renderTeamChatConversation();
+      $("#picReminders").close();
       return;
     }
     const reminderAction = event.target.closest("[data-team-reminder-action]");
@@ -6511,10 +6305,6 @@ function bindEvents() {
     const openPlotFilter = document.querySelector(".plot-multi-filter.is-open");
     if (openPlotFilter) {
       setPlotMultiFilterOpen(openPlotFilter, false);
-      return;
-    }
-    if (teamChatState.panelOpen && !document.body.classList.contains("team-reminder-modal-open")) {
-      setFloatingTeamChatOpen(false);
       return;
     }
     setMobileMenuOpen(false);
