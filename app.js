@@ -1,5 +1,5 @@
 /*
-  VA Benefit Ploting v0.50
+  MNC Virtual Ads v0.50
   - Firebase Realtime Database menjadi sumber data bersama secara realtime.
   - Firebase Authentication memakai username internal + password dengan direktori akun dinamis untuk karyawan dan PIC.
   - Tanggal operasional otomatis mengikuti tanggal hari ini saat aplikasi dibuka.
@@ -78,7 +78,7 @@ const LEGACY_TEAM_ACCOUNT_BY_EMAIL = Object.freeze(
   }, {})
 );
 
-// Konfigurasi Firebase untuk aplikasi Benefit Virtual Ads.
+// Konfigurasi Firebase untuk aplikasi MNC Virtual Ads.
 const firebaseConfig = {
   apiKey: "AIzaSyApt0vF8DdKcCrCllWzbJAbvmbJeW6TZVM",
   authDomain: "benefit-virtual-ads.firebaseapp.com",
@@ -3738,8 +3738,8 @@ function renderBrand() {
   const detailProgramLabel = program || (detailPrograms.length === 1 ? detailPrograms[0] : "Semua Program");
   const detailProgramTitle = detailProgramLabel === "Semua Program" ? detailProgramLabel : formatBrandName(detailProgramLabel);
   const detailTitle = brand
-    ? `Benefit Virtual Ads ${brand} ${formatMonth(month)}${detailProgramTitle ? ` - ${detailProgramTitle}` : ""}`
-    : "Benefit Virtual Ads";
+    ? `MNC Virtual Ads ${brand} ${formatMonth(month)}${detailProgramTitle ? ` - ${detailProgramTitle}` : ""}`
+    : "MNC Virtual Ads";
   const detailTitleElement = $("#brandDetailSnapshotTitle");
   if (detailTitleElement) detailTitleElement.textContent = detailTitle;
   const stats = [
@@ -4250,7 +4250,7 @@ function updatePageTitle() {
   const [eyebrow, title] = labels[activeView] || labels.dashboard;
   $("#pageEyebrow").textContent = eyebrow;
   $("#pageTitle").textContent = title;
-  document.title = `${title} | VA Benefit Ploting`;
+  document.title = `${title} | MNC Virtual Ads`;
 }
 
 function setNavGroupOpen(group, open) {
@@ -5897,7 +5897,7 @@ function loadMasterExcelLibrary() {
 
 function buildMasterPlotingExcel(ExcelJS, plots, selectedFilters, exportedAt = new Date()) {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Benefit Virtual Ads";
+  workbook.creator = "MNC Virtual Ads";
   workbook.created = exportedAt;
   const sheet = workbook.addWorksheet("Master Ploting VA");
   const headers = ["No", "Tanggal Tayang", "Batch ID", "PT Advertiser", "Brand", "Nama Sales", "PIC Ploting", "PIC Billboard", "Unit On Air", "Program", "POD", "Versi VA", "Format VA", "Durasi", "Materi GFX", "Spot", "Status Tayang", "Segmentasi", "Catatan Benefit", "Note Tambahan", "Dibuat", "Diubah"];
