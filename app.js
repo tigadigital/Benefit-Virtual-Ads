@@ -269,12 +269,19 @@ function updateThemeToggleControls(theme) {
 }
 
 function applyColorTheme(theme, persist = true) {
+  const previousTheme = currentColorTheme();
   const normalizedTheme = theme === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = normalizedTheme;
   document.documentElement.style.colorScheme = normalizedTheme;
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) themeMeta.content = normalizedTheme === "dark" ? "#1C3555" : "#075AA8";
   updateThemeToggleControls(normalizedTheme);
+  // Repaint only the visible report canvas. Keep the current period and PIC.
+  if (previousTheme !== normalizedTheme && window.Chart && (activeView === "weeklyreport" || activeView === "monthlyreport")) {
+    const monthly = activeView === "monthlyreport";
+    const range = monthly ? selectedReportMonthRange() : getOperationalWeekRange(state.operationDate || new Date());
+    renderManagementCharts(getManagementFilteredPlots(getManagementReportPlots(range.start, range.end)), monthly ? "monthly" : "weekly");
+  }
   if (!persist) return;
   try { localStorage.setItem(THEME_STORAGE_KEY, normalizedTheme); } catch (error) { /* Theme persistence is optional. */ }
 }
@@ -305,7 +312,7 @@ let filters = {
   pic: { pic: "", year: "", quarter: "" },
   audit: { query: "", actor: "", action: "" }
 };
-let managementReportFilters = { pic: "", year: "", month: "" };
+let managementReportFilters = { pic: "", monthlyPeriod: "" };
 let toastSequence = 0;
 let unsubscribeMasters = null;
 let unsubscribeSchedules = null;
@@ -916,7 +923,11 @@ function renderDashboardGreeting(todayPlots, upcomingPlots, attentionPlots) {
       : "Belum ada jadwal pada tanggal operasional. Cek input baru sebelum membuat laporan harian.";
   }
 
+  $("#scheduleTotals").textContent = todayPlots.length
+    ? `${todayPlots.length} jadwal · ${todaySpot} spot · ${todayBrandCount} brand · `
+    : "Belum ada jadwal pada tanggal operasional. ";
   const spotLabel = runningSpot ? `${runningSpot} spot berjalan hari ini` : "Belum ada spot berjalan hari ini";
+  $("#scheduleRunning").textContent = spotLabel;
   reminderList.innerHTML = `<article class="hero-reminder-item is-info"><strong>${escapeHTML(spotLabel)}</strong></article>`;
 }
 function batches() { return Object.values(state.plotings.reduce((acc, plot) => { (acc[plot.batchId] ||= []).push(plot); return acc; }, {})); }
@@ -2728,6 +2739,32 @@ function populateSelects() {
   syncBillboardPicFieldVisibility();
 }
 
+// The displayed numbers always come from the existing dashboard totals.
+const broadcastIcons = [
+  '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  '<circle cx="12" cy="9" r="1.5"/><path d="M7.8 5a6 6 0 0 0 0 8M16.2 5a6 6 0 0 1 0 8M5 2a10 10 0 0 0 0 14M19 2a10 10 0 0 1 0 14M8 22l4-11 4 11m-6-3h4"/>',
+  '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/>'
+];
+let broadcastKpisAnimated = false;
+function renderBroadcastKpis(kpis) {
+  const grid = $("#kpiGrid");
+  grid.innerHTML = kpis.map(([label,value,note],i) => `<article class="va-metric" title="${escapeHTML(note)}">
+    <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none">${broadcastIcons[i]}</svg>
+    <div><p>${label}</p><strong>${value}</strong><small class="visually-hidden">${escapeHTML(note)}</small></div></article>`).join("");
+  if (broadcastKpisAnimated || !grid.offsetWidth || !kpis.some(k => k[1] > 0) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  broadcastKpisAnimated = true;
+  const numbers = grid.querySelectorAll("strong");
+  const start = performance.now();
+  function count(now) {
+    if (!numbers[0].isConnected) return;
+    const t = Math.max(0, Math.min(1,(now-start)/620));
+    numbers.forEach((el,i) => { el.textContent = t === 1 ? kpis[i][1] : Math.round(kpis[i][1]*(1-(1-t)**3)); });
+    if (t < 1) requestAnimationFrame(count);
+  }
+  requestAnimationFrame(count);
+}
+
 function renderDashboard() {
   const operationDate = state.operationDate;
   const currentWeek = weekRangeFromDate(operationDate);
@@ -2743,7 +2780,7 @@ function renderDashboard() {
     ["Spot hari ini", sum(todayPlots.map((plot) => plot.spot)), `${todayPlots.length} jadwal pada ${formatDate(operationDate, { day: "2-digit", month: "short" })}`],
     ["Jadwal minggu ini", upcoming.length, `${sum(upcoming.map((plot) => plot.spot))} spot · ${formatDate(currentWeek.start, { day: "2-digit", month: "short" })} s/d ${formatDate(currentWeek.end, { day: "2-digit", month: "short" })}`]
   ];
-  $("#kpiGrid").innerHTML = kpis.map(([label, value, note]) => `<article class="kpi-card"><p>${label}</p><strong>${value}</strong><small>${note}</small></article>`).join("");
+  renderBroadcastKpis(kpis);
   $("#dashboardTodayBody").innerHTML = todayPlots.length ? todayPlots.map((plot) => `<tr class="dashboard-today-row ${mobileCalendarStatusClass(plot)}">
     <td class="dashboard-today-unit">${unitLabelMarkup(plot.unit, "table")}</td>
     <td class="dashboard-today-copy">
@@ -4010,14 +4047,8 @@ function managementPicBrandCardMarkup(plots, showDates = false) {
 }
 
 function getManagementFilteredPlots(plots) {
-  return plots.filter((plot)=> {
-    const pic = managementReportFilters.pic || "";
-    const date = String(plot.planAiring || "");
-    const month = date.slice(0,7);
-    const matchesPic = !pic || plotMatchesPic(plot, pic);
-    const matchesMonth = !managementReportFilters.month || month === managementReportFilters.month;
-    return matchesPic && matchesMonth;
-  });
+  const pic = managementReportFilters.pic;
+  return plots.filter(plot => !pic || plotMatchesPic(plot, pic));
 }
 
 function managementReportMarkup(title, plots, periodLabel, showDates = false) {
@@ -4053,23 +4084,53 @@ function renderManagementCharts(plots, mode = "weekly") {
       const key = p.unit || "-";
       units[key] = (units[key] || 0) + Number(p.spot || 0);
     });
+    const dark = currentColorTheme() === "dark";
+    const axisStyle = {ticks:{color:"#c4d6ed"},grid:{color:"#30465f"}};
     const prefix = mode === "monthly" ? "monthlyManagement" : "weeklyManagement";
     const trend = document.getElementById(`${prefix}TrendChart`);
     const unit = document.getElementById(`${prefix}UnitChart`);
     if (trend) {
-      managementCharts[`${mode}_trend`] = new Chart(trend, {type:"line", data:{labels:Object.keys(days), datasets:[{label:"Spot", data:Object.values(days), tension:.35, fill:true}]}, options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}});
+      managementCharts[`${mode}_trend`] = new Chart(trend, {type:"line", data:{labels:Object.keys(days), datasets:[{label:"Spot", data:Object.values(days), tension:.35, fill:true, ...(dark ? {borderColor:"#78c5ff",backgroundColor:"rgba(79,164,255,.18)",pointBackgroundColor:"#a7e5ff"} : {})}]}, options:{responsive:true, maintainAspectRatio:false, ...(dark ? {scales:{x:axisStyle,y:axisStyle}} : {}), plugins:{legend:{display:false}}}});
     }
     if (unit) {
-      managementCharts[`${mode}_unit`] = new Chart(unit, {type:"doughnut", data:{labels:Object.keys(units), datasets:[{data:Object.values(units)}]}, options:{responsive:true, maintainAspectRatio:false}});
+      managementCharts[`${mode}_unit`] = new Chart(unit, {type:"doughnut", data:{labels:Object.keys(units), datasets:[{data:Object.values(units), ...(dark ? {borderColor:"#112238",backgroundColor:["#74bfff","#75dfc0","#ffce7b","#c8aeff","#ff94aa","#8adeee"]} : {})}]}, options:{responsive:true, maintainAspectRatio:false, ...(dark ? {plugins:{legend:{labels:{color:"#e3efff"}}}} : {})}});
     }
   }, 120);
 }
 
 function syncManagementReportFilters() {
   const pics = activePicAccountNames();
-  const months = ["", ...unique(state.plotings.map((p)=>String(p.planAiring||"").slice(0,7)).filter(Boolean)).sort()];
-  ["#weeklyReportPicFilter", "#monthlyReportPicFilter"].forEach((selector)=>setSelectOptions(selector, pics, "Pilih PIC", managementReportFilters.pic));
-  ["#weeklyReportMonthFilter", "#monthlyReportMonthFilter"].forEach((selector)=>setSelectOptions(selector, months, "Semua Bulan", managementReportFilters.month));
+  setSelectOptions("#weeklyReportPicFilter", pics, "Pilih PIC", managementReportFilters.pic);
+  setSelectOptions("#monthlyReportPicFilter", pics, "Semua PIC", managementReportFilters.pic);
+}
+
+function selectedReportMonthRange() {
+  // Use the operational month until the user chooses a report period.
+  const period = managementReportFilters.monthlyPeriod || monthKey(state.operationDate || getLocalIsoDate());
+  return getOperationalMonthRange(period + "-01T00:00:00");
+}
+
+function syncMonthlyPeriod(start) {
+  const year = yearFromDate(start);
+  const month = monthFromDate(start);
+  const years = [...new Set([year,yearFromDate(state.operationDate),...availableYears()])]
+    .filter(value => /^[0-9]{4}$/.test(value)).sort().reverse();
+  const monthSelect = $("#monthlyReportMonthFilter");
+  const yearSelect = $("#monthlyReportYearFilter");
+  if (!monthSelect.options.length) {
+    MONTH_OPTIONS.forEach(([value,label]) => monthSelect.add(new Option(label,value)));
+  }
+  yearSelect.options.length = 0;
+  years.forEach(value => yearSelect.add(new Option(value,value)));
+  yearSelect.value = year;
+  monthSelect.value = month;
+}
+
+function changeMonthlyPeriod() {
+  managementReportFilters.monthlyPeriod = monthKeyFromPeriod(
+    $("#monthlyReportYearFilter").value, $("#monthlyReportMonthFilter").value
+  );
+  renderMonthlyReport();
 }
 
 function localIso(d) {
@@ -4114,12 +4175,13 @@ function renderWeeklyReport() {
 }
 
 function renderMonthlyReport() {
-  const range = getOperationalMonthRange(state.operationDate || new Date());
+  const range = selectedReportMonthRange();
+  syncMonthlyPeriod(range.start);
   const plots = getManagementReportPlots(range.start, range.end);
   syncManagementReportFilters();
   const el = document.getElementById("monthlyReportContent");
   if (!el) return;
-  el.innerHTML = managementReportMarkup("Bulan berjalan", plots, "Bulan operasional");
+  el.innerHTML = managementReportMarkup("Bulan " + formatMonth(monthKey(range.start)), plots, formatMonth(monthKey(range.start)));
   renderManagementCharts(getManagementFilteredPlots(plots), "monthly");
 }
 
@@ -6134,7 +6196,8 @@ function bindEvents() {
   $("#picReportYearSelect").addEventListener("change", (event) => { filters.pic.year = event.target.value; resetPicReportPagination(); renderPicReport(); });
   $("#picReportQuarterSelect").addEventListener("change", (event) => { filters.pic.quarter = event.target.value; resetPicReportPagination(); renderPicReport(); });
   ["#weeklyReportPicFilter", "#monthlyReportPicFilter"].forEach((selector)=>$(selector)?.addEventListener("change", (event)=>{ managementReportFilters.pic = event.target.value; renderWeeklyReport(); renderMonthlyReport(); }));
-  ["#weeklyReportMonthFilter", "#monthlyReportMonthFilter"].forEach((selector)=>$(selector)?.addEventListener("change", (event)=>{ managementReportFilters.month = event.target.value; renderWeeklyReport(); renderMonthlyReport(); }));
+  $("#monthlyReportMonthFilter").addEventListener("change", changeMonthlyPeriod);
+  $("#monthlyReportYearFilter").addEventListener("change", changeMonthlyPeriod);
   $("#auditSearchInput")?.addEventListener("input", (event) => { filters.audit.query = event.target.value; renderAuditLog(); });
   $("#auditActorFilter")?.addEventListener("change", (event) => { filters.audit.actor = event.target.value; renderAuditLog(); });
   $("#auditActionFilter")?.addEventListener("change", (event) => { filters.audit.action = event.target.value; renderAuditLog(); });

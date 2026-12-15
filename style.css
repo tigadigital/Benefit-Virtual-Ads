@@ -11036,10 +11036,15 @@ html[data-theme="dark"] body {
   background: radial-gradient(ellipse at 50% 32%, #102239, transparent 65%), #060b14;
   background-attachment: fixed;
 }
-html[data-theme="dark"] .mnc-va-logo {
-  background: #f4f8ff;
-  box-shadow: 0 0 0 4px #f4f8ff;
+/* Keep the original symbol and tint only the transparent wordmark. */
+.va-header-logo {display:block;position:relative}
+.va-header-logo .va-wordmark {display:none}
+html[data-theme="dark"] .va-header-logo .mnc-va-logo {background:transparent;box-shadow:none;clip-path:inset(0 60% 0 0)}
+html[data-theme="dark"] .va-header-logo .va-wordmark {
+  display:block;position:absolute;left:0;top:0;width:100%;height:100%;
+  clip-path:inset(0 0 0 40%);filter:brightness(0) invert(1);pointer-events:none
 }
+@media(max-width:768px){.va-header-logo {max-width:78px}}
 html[data-theme="dark"] #dashboardView .hero-label {
   background: #142d46;
   border-color: #375b80;
@@ -11320,3 +11325,555 @@ html[data-theme="dark"] #authGate {
 @keyframes studioEnter {from {opacity:0;transform:translateY(12px)} to {opacity:1;transform:none}}
 @keyframes studioSettle {from {transform:scale(1.055)} to {transform:scale(1)}}
 @keyframes studioSweep {from {stroke-dashoffset:110} to {stroke-dashoffset:-1190}}
+
+/* Broadcast dashboard */
+body[data-active-view] {
+ --va-ink:#091e44;--va-muted:#516483;--va-nav:rgba(242,248,255,.88);
+ --va-glass:rgba(255,255,255,.88);--va-line:#d6e3f5;--va-head:#e2edfc;--va-action:#0754c3;
+ --va-shadow:0 6px 22px rgba(13,58,125,.10);--va-width:min(95%,1600px);
+}
+html[data-theme=dark] body[data-active-view] {
+ --va-ink:#f0f6ff;--va-muted:#b4c9e3;
+ --va-glass:rgba(16,34,59,.94);--va-nav:rgba(9,26,50,.9);--va-line:#2a4365;--va-head:#1c3556;--va-action:#93cbff;
+}
+body[data-active-view=dashboard] .app-topbar {background:none;padding:16px 0 0;box-shadow:none;border:0}
+body[data-active-view=dashboard] .app-topbar .app-topbar-inner {
+ width:var(--va-width);margin:auto;max-width:none;background:var(--va-nav);border:1px solid rgba(255,255,255,.54);
+ border-radius:21px;box-shadow:var(--va-shadow);backdrop-filter:blur(22px) saturate(135%);-webkit-backdrop-filter:blur(22px) saturate(135%);
+}
+body[data-active-view=dashboard] .topbar-brand-wrap {min-width:0}
+body[data-active-view=dashboard] .topnav-list > .nav-item.active {background:linear-gradient(140deg,#177bff,#064fd6);color:white;box-shadow:0 4px 12px #065dec40}
+body[data-active-view=dashboard] .main-content {width:var(--va-width);max-width:none;padding-top:0;margin-inline:auto}
+#dashboardView {margin:0;padding-inline:0;overflow:visible}
+#dashboardView.active {animation:vaEnter .36s ease-out}
+#dashboardView #kpiGrid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 18px}
+.va-metric {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(10px,1.2vw,20px);padding:clamp(12px,1.4vw,26px);min-width:0;border:1px solid #ffffff6b;border-radius:19px;background:var(--va-glass);box-shadow:var(--va-shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:transform .25s,box-shadow .25s}
+.va-metric svg {box-sizing:border-box;flex:none;width:clamp(44px,4.8vw,82px);height:clamp(44px,4.8vw,82px);padding:clamp(9px,1.1vw,18px);border-radius:16px;color:#078449;background:#d6f6e7}
+.va-metric:nth-child(2) svg {background:#ffefd3;color:#d87500}
+.va-metric:nth-child(3) svg {background:#d5eaff;color:#065fe3}
+.va-metric:nth-child(4) svg {background:#ece3ff;color:#7644e6}
+.va-metric div {min-width:0}
+.va-metric p {color:var(--va-ink);font-weight:750;font-size:clamp(12px,1.08vw,18px);line-height:1.3;margin:0 0 5px}
+.va-metric strong {display:block;color:var(--va-ink);font-size:clamp(28px,2.85vw,48px);line-height:1.08;letter-spacing:-.04em;font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#dashboardView .dashboard-schedule-full>.panel {background:var(--va-glass);border-radius:20px;box-shadow:var(--va-shadow);border:1px solid var(--va-line);min-width:0;opacity:1;transform:none}
+#dashboardView .dashboard-schedule-full .section-label {display:none}
+#dashboardView .dashboard-schedule-full .text-button {color:var(--va-action)}
+#dashboardView .dashboard-today-status-select {border:none;border-radius:24px;min-height:36px;background:#ffedcc;color:#844900;font-weight:750;cursor:pointer}
+#dashboardView .is-ready .dashboard-today-status-select {background:#dcecff;color:#064fab}
+#dashboardView .is-complete .dashboard-today-status-select {background:#d6f7e8;color:#05643c}
+#dashboardView .is-alert .dashboard-today-status-select {background:#ffe1e5;color:#ab233a}
+#dashboardView .unit-label--fallback .unit-logo-fallback {display:inline-flex!important;color:var(--va-action);font-weight:900;letter-spacing:-.04em}
+.va-summary {display:flex;justify-content:space-between;gap:14px;align-items:center;padding:16px 22px;color:var(--va-muted);font-size:13px}
+.va-summary button {padding:8px 0;white-space:nowrap;background:none;border:none;color:var(--va-action);font-weight:700}
+@media(min-width:761px){
+ #dashboardView .dashboard-schedule-full .panel-heading {align-items:center;padding:20px 26px 15px}
+ #dashboardView .dashboard-schedule-full h3 {margin:0;color:var(--va-ink);font-size:clamp(22px,2vw,32px);letter-spacing:-.04em}
+ #dashboardView .dashboard-schedule-full .text-button {font-size:15px}
+ #dashboardView .compact-table-wrap {margin:0 20px;border-radius:12px;overflow:auto}
+ #dashboardView .dashboard-today-table {table-layout:fixed;min-width:0;width:100%;border-collapse:collapse}
+ #dashboardView .dashboard-today-table th,#dashboardView .dashboard-today-table td {padding:12px clamp(7px,1.2vw,22px);white-space:normal;overflow-wrap:anywhere;color:var(--va-ink);text-align:left;border-bottom:1px solid var(--va-line);font-size:clamp(13px,1vw,16px);line-height:1.35}
+ #dashboardView .dashboard-today-table th {background:var(--va-head);font-weight:800;letter-spacing:0;text-transform:none}
+ #dashboardView .dashboard-today-table th:nth-child(1){width:12%}
+ #dashboardView .dashboard-today-table th:nth-child(2){width:21%}
+ #dashboardView .dashboard-today-table th:nth-child(3){width:18%}
+ #dashboardView .dashboard-today-table th:nth-child(4){width:22%}
+ #dashboardView .dashboard-today-table th:nth-child(5){width:8%}
+ #dashboardView .dashboard-today-table .cell-title {color:var(--va-ink);font-size:inherit;font-weight:800;white-space:normal}
+ #dashboardView .dashboard-today-table .cell-subtitle {color:var(--va-muted);font-size:13px;white-space:normal}
+ #dashboardView .dashboard-today-table tr:hover td {background:#478afa0a}
+ #dashboardView .dashboard-today-table .unit-logo {max-width:100%;width:74px;height:28px;object-fit:contain}
+ #dashboardView .dashboard-today-status-select {width:100%;max-width:196px;min-width:0;padding:5px 8px;font-size:clamp(12px,1vw,16px)}
+}
+@media(max-width:1050px){
+ #dashboardView #kpiGrid {gap:9px}
+ .va-metric {padding:12px;gap:9px}
+ .va-metric svg {width:37px;height:37px;border-radius:10px;padding:7px}
+}
+@media(max-width:760px){
+ body[data-active-view=dashboard] {--va-width:94%}
+ body[data-active-view=dashboard] .app-topbar {padding-top:8px}
+ #dashboardView #kpiGrid {grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}
+ .va-metric {border-radius:14px;padding:11px 9px;gap:7px}
+ .va-metric strong {font-size:24px}
+ .va-metric p {font-size:11px;margin-bottom:3px}
+ .va-summary {flex-wrap:wrap;gap:3px;padding:12px 4px 0;font-size:11px}
+ #dashboardView .dashboard-today-table tbody tr.dashboard-today-row>td.dashboard-today-version {justify-self:stretch!important;text-align:left}
+ #dashboardView .dashboard-today-table .unit-label--fallback .unit-logo-fallback {font-size:10px;white-space:nowrap}
+}
+@media(hover:hover){
+ .va-metric:hover {transform:translateY(-3px);box-shadow:0 9px 23px #1056b62b}
+}
+@keyframes vaEnter {from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+ #dashboardView.active {animation:none}
+ .va-metric {transition:none}
+}
+@media(min-width:761px){
+ #dashboardView .dashboard-schedule-full .compact-table-wrap {width:calc(100% - 40px);background:transparent}
+ #dashboardView .dashboard-today-brand i {margin:0 4px}
+ #dashboardView .dashboard-today-table .unit-label--fallback .unit-logo-fallback {font-size:clamp(13px,1.16vw,19px)}
+ #dashboardView .dashboard-today-status-select {padding-left:12px}
+ #dashboardView .dashboard-today-table .dashboard-today-spot, #dashboardView .dashboard-today-table th:nth-child(5) {text-align:center}
+}
+@media(min-width:761px) and (max-width:980px){
+ #dashboardView .dashboard-today-table th,#dashboardView .dashboard-today-table td {padding-inline:6px}
+ #dashboardView .dashboard-today-status-select {padding-inline:5px}
+}
+@media(max-width:760px){
+ #dashboardView .dashboard-today-table tbody tr.dashboard-today-row {
+  grid-template-columns:46px minmax(0,1fr) 70px 40px!important;
+  grid-template-rows:auto auto!important;
+  grid-template-areas:"unit copy copy total" "version version status status"!important;
+  gap:7px 8px!important;padding:11px 10px!important;
+ }
+ #dashboardView .dashboard-today-table .dashboard-today-spot {grid-area:total!important;align-self:center!important}
+ #dashboardView .dashboard-today-table .dashboard-today-version {grid-area:version!important;white-space:normal!important;overflow-wrap:anywhere;font-size:11px}
+ #dashboardView .dashboard-today-table .dashboard-today-status {grid-area:status!important;justify-self:stretch!important;align-self:center!important}
+ #dashboardView .dashboard-today-table .dashboard-today-status-select {width:100%;min-width:0;font-size:11px;padding-inline:6px}
+}
+@media(max-width:360px){
+ .va-metric svg {width:30px;height:30px;padding:6px}
+ .va-metric p {font-size:10px}
+}
+@media(min-width:981px){
+ #dashboardView .dashboard-today-table .dashboard-today-status-select {padding-left:28px;background-image:radial-gradient(circle,currentColor 3px,transparent 4px);background-position:10px center;background-repeat:no-repeat;background-size:12px 12px}
+}
+@media(max-width:980px) and (min-width:761px){
+ #dashboardView .dashboard-today-table .unit-label {min-width:0;max-width:100%}
+ #dashboardView .dashboard-today-table th:nth-child(4){width:20%}
+}
+@media(max-width:360px){
+ body[data-active-view=dashboard] {min-width:0}
+ body[data-active-view=dashboard] .top-date-control span {font-size:8px}
+ body[data-active-view=dashboard] .top-date-control input {min-width:0}
+}
+
+/* Shared workspace surfaces. Login and the dashboard hero keep their own styles. */
+body[data-active-view]{
+ --paper:#fff;--wash:#f4f8ff;--hover:#eff6ff;--ring:#408cff45;--blue:#065fda;
+ --mint:#06744a;--mint-bg:#d9f7eb;--amber:#8b4b00;--amber-bg:#ffefcf;
+ --red:#ab223e;--red-bg:#ffe4e9;--violet:#6938cd;--violet-bg:#eee6ff;
+ --sky:#064fa9;--sky-bg:#ddecff;--inset:clamp(15px,1.55vw,26px);
+}
+html[data-theme=dark] body[data-active-view]{
+ --paper:#10223b;--wash:#0b1b31;--hover:#19365a;--ring:#5caeff52;
+ --mint:#89efc3;--mint-bg:#0d443b;--amber:#ffd38c;--amber-bg:#4b3518;
+ --red:#ffafbe;--red-bg:#542537;--violet:#d5beff;--violet-bg:#382957;
+ --sky:#a8d5ff;--sky-bg:#193e67;--va-shadow:0 8px 23px #020a182b;
+}
+html body[data-active-view]:not([data-active-view=dashboard]){
+ background:radial-gradient(ellipse at 92% -8%,#508aff22,transparent 49%),linear-gradient(135deg,var(--wash),var(--va-head)) fixed;
+ background-attachment:fixed;
+}
+body[data-active-view]:not([data-active-view=dashboard])::before,
+body[data-active-view]:not([data-active-view=dashboard])::after{display:none}
+body[data-active-view]:not([data-active-view=dashboard]) .app-topbar {padding:16px 0 0;background:transparent;border:0;box-shadow:none}
+body[data-active-view]:not([data-active-view=dashboard]) .app-topbar-inner{
+ width:var(--va-width);max-width:none;margin:auto;background:var(--va-nav);
+ border:1px solid var(--va-line);box-shadow:var(--va-shadow);border-radius:21px;
+ backdrop-filter:blur(22px) saturate(135%);-webkit-backdrop-filter:blur(22px) saturate(135%);
+}
+body[data-active-view] .topbar-brand-wrap{min-width:0}
+body[data-active-view] .topnav-list .nav-group.is-active>.nav-group-toggle,
+body[data-active-view] .nav-subitem.active,body[data-active-view] .pagination-page.is-active{
+ background:linear-gradient(135deg,#086eea,#064cc9);color:#fff;box-shadow:0 4px 12px #065dec34;
+}
+body[data-active-view] .nav-group.is-active>.nav-group-toggle em,
+body[data-active-view] .nav-subitem.active em{color:white}
+body[data-active-view] .nav-submenu,body[data-active-view] .profile-menu-panel,
+body[data-active-view] .plot-multi-filter-menu,body[data-active-view] .mobile-menu-sheet{
+ color:var(--va-ink);background:var(--paper);border:1px solid var(--va-line);
+ border-radius:18px;box-shadow:0 16px 42px #001b4c26;
+}
+body[data-active-view]:not([data-active-view=dashboard]) .main-content{width:var(--va-width);max-width:none;margin-inline:auto;padding-top:22px}
+body[data-active-view]:not([data-active-view=fulltimeline]):not([data-active-view=brand]):not([data-active-view=guide]) .page-topbar{display:none}
+body[data-active-view] .page-topbar{padding-top:0;margin-bottom:16px}
+.app-shell .view:not(#dashboardView) .panel,
+#dashboardView .dashboard-insights .panel,
+.app-shell .view:not(#dashboardView) .mini-kpi,
+.app-shell .view .broadcast-kpi{
+ min-width:0;background:var(--va-glass);border:1px solid var(--va-line);
+ border-radius:20px;box-shadow:var(--va-shadow);color:var(--va-ink);
+}
+.app-shell .view:not(#dashboardView) .panel:hover {transform:none}
+.app-shell .view:not(#dashboardView) .section-intro{
+ background:linear-gradient(115deg,var(--paper) 28%,var(--wash) 80%,var(--va-head));
+ padding:var(--inset);min-height:0;gap:16px;margin-bottom:16px
+}
+.app-shell .view:not(#dashboardView) .section-intro-copy{min-width:0;max-width:100%}
+.app-shell .view:not(#dashboardView) .section-intro-copy:empty{display:none}
+.app-shell .view:not(#dashboardView) .section-intro-copy h3,
+.app-shell .page-heading h2{
+ color:var(--va-ink);font:800 clamp(24px,2.1vw,34px)/1.17 Inter,Arial,sans-serif;
+ letter-spacing:-.038em;margin:5px 0 0;overflow-wrap:anywhere;
+}
+.app-shell .view:not(#dashboardView) .section-intro-copy p:last-child{color:var(--va-muted);font-size:14px;line-height:1.5;margin:6px 0 0}
+.app-shell .view:not(#dashboardView) .section-label,.app-shell .page-heading .eyebrow,
+#dashboardView .dashboard-insights .section-label,.modal .section-label{
+ color:var(--va-action);font:750 11px/1.35 Inter,Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase
+}
+.app-shell .view:not(#dashboardView) .panel-heading h3,.app-shell .view .wa-panel-head h3,
+.app-shell .view .master-card-head h3,#dashboardView .dashboard-insights h3,.modal .modal-header h3{
+ color:var(--va-ink);font:800 clamp(18px,1.4vw,23px)/1.25 Inter,Arial,sans-serif;letter-spacing:-.03em;overflow-wrap:anywhere
+}
+.app-shell .view:not(#dashboardView) .panel-heading {padding:18px var(--inset);align-items:center}
+.app-shell .view:not(#dashboardView) .toolbar{padding:14px;gap:10px;border-radius:18px}
+.app-shell .view:not(#dashboardView) .filter-panel,
+.app-shell .view:not(#dashboardView) .report-header-actions{max-width:100%;min-width:0}
+.app-shell .view:not(#dashboardView) .filter-panel{border-color:var(--va-line);background:var(--wash);border-radius:15px}
+.app-shell .view:not(#dashboardView) .filter-panel:only-child,
+#brandView .filter-panel,#fullTimelineView .filter-panel{width:100%;flex:1 1 100%;max-width:none}
+.app-shell .view:not(#dashboardView) select,.app-shell .view:not(#dashboardView) .search-box,
+.app-shell .view:not(#dashboardView) .plot-multi-filter-toggle,.app-shell .view:not(#dashboardView) input:not([type=checkbox]):not([type=radio]),
+.modal input:not([type=checkbox]):not([type=radio]):not([type=file]),.modal select,.modal textarea,#picReminders textarea,#picReminders select{
+ color:var(--va-ink);border-radius:12px;background:var(--paper);border:1px solid var(--va-line);box-shadow:0 1px 3px #14396806;max-width:100%
+}
+.app-shell .view:not(#dashboardView) .search-box input:not([type=checkbox]):not([type=radio]){border:0;background:transparent;box-shadow:none;outline:0}
+.app-shell .view:not(#dashboardView) .search-box input::placeholder,.modal input::placeholder{color:var(--va-muted)}
+.app-shell .view:not(#dashboardView) .plot-multi-filter.has-selection .plot-multi-filter-toggle,
+.app-shell .view:not(#dashboardView) .plot-multi-filter.is-open .plot-multi-filter-toggle{background:var(--sky-bg);border-color:var(--va-action)}
+.app-shell .view:not(#dashboardView) .plot-multi-filter-toggle>span{color:var(--va-muted)}
+.app-shell .view:not(#dashboardView) .plot-multi-filter-toggle>strong{color:var(--va-ink)}
+.app-shell .view:not(#dashboardView) .search-box:focus-within,
+.app-shell .view:not(#dashboardView) select:focus,.modal select:focus,.modal input:focus,.modal textarea:focus{
+ box-shadow:0 0 0 3px var(--ring);border-color:var(--va-action)
+}
+.app-shell button:focus-visible,.modal button:focus-visible,.mobile-bottom-nav button:focus-visible{outline:3px solid var(--va-action);outline-offset:2px}
+.app-shell .view:not(#dashboardView) .primary-button,.modal-backdrop .modal .primary-button,
+body:not([data-active-view=dashboard]) #primaryActionButton,#picReminders .primary-button,.team-reminder-modal .primary-button{
+ color:white;border:1px solid #0056ca;background:linear-gradient(135deg,#0969e3,#054ecb);
+ box-shadow:0 4px 12px #005bc42a;font-weight:750;border-radius:12px
+}
+.app-shell .view:not(#dashboardView) .secondary-button,.modal-backdrop .modal .secondary-button,
+.app-shell .view:not(#dashboardView) .pagination-nav,.team-reminder-modal .secondary-button{
+ color:var(--va-action);border:1px solid var(--va-line);background:var(--paper);box-shadow:none;font-weight:700;border-radius:12px
+}
+.app-shell .view:not(#dashboardView) .row-action,
+.app-shell .view:not(#dashboardView) .pic-chip,.app-shell .view .format-pill{
+ background:var(--sky-bg);color:var(--sky);border:0;border-radius:11px;font-weight:750;padding:7px 10px;line-height:1.35
+}
+.app-shell .view:not(#dashboardView) .badge,.app-shell .view .audit-action-badge{border-radius:50px;line-height:1.3;font-weight:750;letter-spacing:0}
+.app-shell .view:not(#dashboardView) .badge.ready{background:var(--sky-bg);color:var(--sky)}
+.app-shell .view:not(#dashboardView) .badge.done,.app-shell .view:not(#dashboardView) .badge.onair{background:var(--mint-bg);color:var(--mint)}
+.app-shell .view:not(#dashboardView) .badge.pending{background:var(--amber-bg);color:var(--amber)}
+.app-shell .view:not(#dashboardView) .badge.cancel{background:var(--red-bg);color:var(--red)}
+.app-shell .view:not(#dashboardView) .badge::before{background:currentColor;margin-right:4px}
+.app-shell .view:not(#dashboardView) .table-wrap{border-color:var(--va-line);background:transparent;scrollbar-color:var(--va-muted) var(--wash)}
+.app-shell .view:not(#dashboardView) .data-table th,.app-shell .view .timeline-unit-head,
+.app-shell .view .calendar-weekdays,.app-shell .view .full-calendar-weekdays,.modal .schedule-table th{
+ background:var(--va-head);color:var(--va-ink);border-color:var(--va-line);letter-spacing:0;text-transform:none;font-size:13px;font-weight:800
+}
+.app-shell .view:not(#dashboardView) .data-table td{color:var(--va-ink);border-color:var(--va-line);line-height:1.43}
+.app-shell .view:not(#dashboardView) .data-table .cell-title,.app-shell .view .timeline-entry strong{color:var(--va-ink);font-weight:750;overflow-wrap:anywhere}
+.app-shell .view:not(#dashboardView) .cell-subtitle,.app-shell .view .timeline-entry p,.app-shell .view .muted-caption{color:var(--va-muted);line-height:1.4}
+.app-shell .view:not(#dashboardView) .unit-label--fallback .unit-logo-fallback{display:inline-flex;color:var(--va-action);font-weight:850}
+.app-shell .view .table-pagination{background:var(--wash);border-color:var(--va-line);color:var(--va-muted)}
+.app-shell .view .timeline-unit,.app-shell .view .pic-scope-group,
+.app-shell .view .master-list-item,.app-shell .view .guide-flow>div,.app-shell .view .wa-assignment-item,.app-shell .view .wa-program-button{
+ border:1px solid var(--va-line);border-radius:15px;background:var(--paper);color:var(--va-ink)
+}
+.app-shell .view .wa-program-button.is-selected,.app-shell .view .selected-pic-row td{background:var(--sky-bg);color:var(--sky);border-color:var(--va-action)}
+.app-shell .view .wa-message-preview{background:var(--wash);color:var(--va-ink);border-color:var(--va-line);border-radius:14px}
+.app-shell .view .master-hint,.app-shell .view .rule-box,.app-shell .view .wa-generator-date{color:var(--sky);background:var(--sky-bg);border-radius:14px;border-color:var(--va-line)}
+.app-shell .view .guide-flow>div>span{color:var(--sky);background:var(--sky-bg);border-radius:11px}
+.app-shell .view .calendar-day,.app-shell .view .full-calendar-day{border-color:var(--va-line);border-radius:12px}
+.app-shell .view .full-calendar-today,.app-shell .view .today-day{box-shadow:inset 0 0 0 2px var(--va-action);background:var(--sky-bg)}
+.app-shell .view .mobile-month-day.is-selected{background:var(--blue);color:white;box-shadow:0 4px 11px #045cca33}
+.app-shell .view:not(#dashboardView) .mini-kpi,.app-shell .view .broadcast-kpi{
+ --tile-bg:var(--sky-bg);--tile-fg:var(--sky);position:relative;padding:18px;min-height:0;
+}
+.app-shell .view:not(#dashboardView) .mini-kpi:nth-child(2),.app-shell .view .broadcast-kpi:nth-child(2){--tile-bg:var(--mint-bg);--tile-fg:var(--mint)}
+.app-shell .view:not(#dashboardView) .mini-kpi:nth-child(3),.app-shell .view .broadcast-kpi:nth-child(3){--tile-bg:var(--violet-bg);--tile-fg:var(--violet)}
+.app-shell .view:not(#dashboardView) .mini-kpi:nth-child(4),.app-shell .view .broadcast-kpi:nth-child(4){--tile-bg:var(--amber-bg);--tile-fg:var(--amber)}
+.app-shell .view:not(#dashboardView) .mini-kpi p,.app-shell .view .broadcast-kpi small{
+ margin:0;color:var(--va-ink);font-size:14px;line-height:1.25;font-weight:750;letter-spacing:0;text-transform:none;opacity:1;overflow-wrap:anywhere
+}
+.app-shell .view:not(#dashboardView) .mini-kpi strong,.app-shell .view .broadcast-kpi strong{
+ display:block;color:var(--va-ink);margin:6px 0;font-size:clamp(28px,2.5vw,42px);font-weight:800;line-height:1.1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+}
+.app-shell .view:not(#dashboardView) .mini-kpi small,.app-shell .view .broadcast-kpi span{
+ font-size:12px;color:var(--va-muted);font-weight:550;line-height:1.45;opacity:1;overflow-wrap:anywhere
+}
+.app-shell .view .mini-kpi::before,.app-shell .view .broadcast-kpi::before{
+ content:"";float:left;width:48px;height:48px;border-radius:14px;margin:0 14px 7px 0;background:var(--tile-bg)
+}
+.app-shell .view .mini-kpi::after,.app-shell .view .broadcast-kpi::after{
+ content:"";position:absolute;top:30px;left:30px;right:auto;bottom:auto;width:24px;height:24px;background:var(--tile-fg);
+ -webkit-mask:var(--va-symbol) center/contain no-repeat;mask:var(--va-symbol) center/contain no-repeat
+}
+.modal-backdrop .modal,#picReminders,.team-reminder-modal-backdrop .team-reminder-modal{
+ background:var(--paper);color:var(--va-ink);border:1px solid var(--va-line);box-shadow:0 24px 80px #03193845;border-radius:22px
+}
+.modal-backdrop .modal-header,.modal-backdrop .modal-actions{background:var(--wash);border-color:var(--va-line);color:var(--va-ink)}
+.modal-backdrop .modal-header .icon-button,.mobile-menu-sheet .mobile-menu-close{color:var(--va-action);border-radius:12px;background:var(--sky-bg)}
+.modal-backdrop .form-section,.modal-backdrop .schedule-panel,.modal-backdrop .profile-card{background:var(--wash);border-color:var(--va-line);border-radius:16px}
+.modal-backdrop .modal .danger-button,.app-shell .master-delete{background:var(--red-bg);color:var(--red);border-color:transparent}
+.mobile-menu-sheet .mobile-menu-item{border-radius:14px;background:var(--wash);border:1px solid var(--va-line);color:var(--va-ink)}
+body[data-active-view] .mobile-bottom-nav{background:var(--va-nav);backdrop-filter:blur(20px);border:1px solid var(--va-line);box-shadow:0 6px 28px #03224622}
+@media(min-width:761px){
+ .app-shell .view:not(#dashboardView) .data-table th,.app-shell .view:not(#dashboardView) .data-table td{padding-block:13px}
+ .app-shell .view:not(#dashboardView) .table-wrap{width:calc(100% - 32px);margin:0 16px 16px;border-radius:13px}
+ #plotingsView .toolbar.toolbar-plotings {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:10px}
+ #plotingsView .toolbar.toolbar-plotings .search-box{grid-column:span 3;width:auto;min-width:0}
+ #plotingsView .toolbar.toolbar-plotings>* {min-width:0;width:100%;max-width:none;height:auto}
+ #plotingsView .toolbar .plot-multi-filter-toggle{height:100%}
+ #plotingsView .toolbar #plotYearFilter{min-width:0}
+ .app-shell .view .section-action-group{gap:10px}
+}
+@media(max-width:1000px){
+ .app-shell .management-chart-grid{grid-template-columns:minmax(0,1fr)}
+ .app-shell .management-report-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .app-shell .view .mini-kpi::before,.app-shell .view .broadcast-kpi::before {width:34px;height:34px;margin:0 9px 4px 0;border-radius:10px}
+ .app-shell .view .mini-kpi::after,.app-shell .view .broadcast-kpi::after{top:25px;left:25px;width:20px;height:20px}
+}
+@media(max-width:760px){
+ body[data-active-view]:not([data-active-view=dashboard]){--va-width:94%;--inset:15px}
+ body[data-active-view]:not([data-active-view=dashboard]) .app-topbar{padding-top:8px}
+ body[data-active-view]:not([data-active-view=dashboard]) .main-content{padding-top:14px;padding-bottom:110px}
+ .app-shell .view:not(#dashboardView) .panel,.app-shell .view:not(#dashboardView) .mobile-month-card{border-radius:17px}
+ .app-shell .view:not(#dashboardView) .mini-kpi,.app-shell .view .broadcast-kpi{padding:12px;border-radius:15px}
+ .app-shell .view .mini-kpi::before,.app-shell .view .broadcast-kpi::before{float:right;margin:0 0 4px 4px;width:28px;height:28px;border-radius:9px}
+ .app-shell .view .mini-kpi::after,.app-shell .view .broadcast-kpi::after{top:17px;left:auto;right:17px;width:18px;height:18px}
+ .app-shell .view:not(#dashboardView) .mini-kpi p,.app-shell .view .broadcast-kpi small{font-size:12px}
+ .app-shell .view:not(#dashboardView) .mini-kpi small,.app-shell .view .broadcast-kpi span{font-size:11px}
+ .app-shell .view:not(#dashboardView) .section-intro-copy h3,.app-shell .page-heading h2{font-size:23px}
+ .app-shell .view:not(#dashboardView) .section-intro-copy p:last-child{font-size:13px}
+ .app-shell .view:not(#dashboardView) .panel-heading{padding:15px;flex-wrap:wrap;gap:8px}
+ .app-shell .view:not(#dashboardView) .panel-heading h3 {font-size:17px}
+ .app-shell .view:not(#dashboardView) .mobile-card-table tbody tr{background:var(--paper);border:1px solid var(--va-line);border-radius:15px;box-shadow:0 4px 12px #12254108}
+ .app-shell .view:not(#dashboardView) .mobile-card-table td::before {color:var(--va-muted)}
+ .app-shell .view:not(#dashboardView) .mobile-filter-toggle,.app-shell .view .mobile-report-section-toggle{background:var(--sky-bg);color:var(--sky);border-radius:12px}
+ .app-shell .view:not(#dashboardView) .toolbar.mobile-filter-shell{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+ #plotingsView .toolbar.toolbar-plotings>* {min-width:0;width:100%;max-width:100%}
+ #plotingsView .plot-multi-filter-menu{max-width:100%;left:0;right:0}
+ .app-shell .view .management-report-filter--compact{margin:0;width:100%}
+ .app-shell .view .management-chart-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .app-shell .view .management-chart-grid .panel{padding:0 10px 12px}
+ .app-shell .view .management-chart-grid canvas{max-width:100%}
+ .app-shell .view .full-calendar-scroll,.app-shell .view .calendar-scroll{max-width:100%}
+ .app-shell .view .section-action-group{gap:8px}
+}
+@media(hover:hover){
+ .app-shell .view:not(#dashboardView) .data-table tbody tr:hover td{background-color:var(--hover)}
+ .app-shell .view:not(#dashboardView) .row-action:hover,.app-shell .view:not(#dashboardView) .secondary-button:hover{color:#fff;background:var(--blue)}
+ .app-shell .view:not(#dashboardView) .primary-button:enabled:hover{filter:brightness(.94)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .app-shell .view:not(#dashboardView) .mini-kpi,.app-shell .view .broadcast-kpi,.app-shell .view .row-action{transition:box-shadow .2s,transform .2s,background-color .2s}
+ .app-shell .view:not(#dashboardView) .mini-kpi:hover,.app-shell .view .broadcast-kpi:hover{transform:translateY(-2px);box-shadow:0 10px 26px #063b881a}
+}
+body[data-active-view]{
+--glyph-tv:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.9%22%3E%3Cpath%20d%3D%22M3%206h18v13H3zM8%202l4%204%204-4M9%2022h6%22/%3E%3C/svg%3E");
+--glyph-spot:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.9%22%3E%3Cpath%20d%3D%22M12%2010v11M8%2021h8M8%205a6%206%200%200%200%200%209M16%205a6%206%200%200%201%200%209M5%202a10%2010%200%200%200%200%2015M19%202a10%2010%200%200%201%200%2015M11%209h2%22/%3E%3C/svg%3E");
+--glyph-brand:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.9%22%3E%3Cpath%20d%3D%22M3%203h9l10%2010-9%209L3%2012zM8%208h.1%22/%3E%3C/svg%3E");
+--glyph-unit:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.9%22%3E%3Cpath%20d%3D%22M3%203h7v7H3zM14%203h7v7h-7zM3%2014h7v7H3zM14%2014h7v7h-7z%22/%3E%3C/svg%3E");
+--glyph-date:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.9%22%3E%3Cpath%20d%3D%22M3%205h18v16H3zM8%203v4M16%203v4M3%2010h18M8%2015h2M14%2015h2%22/%3E%3C/svg%3E");
+--glyph-user:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.9%22%3E%3Cpath%20d%3D%22M16%207a4%204%200%201%201-8%200%204%204%200%200%201%208%200M4%2021v-1a8%206%200%200%201%2016%200v1%22/%3E%3C/svg%3E");
+--glyph-done:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.9%22%3E%3Cpath%20d%3D%22M21%2012a9%209%200%201%201-18%200%209%209%200%201%201%2018%200M8%2012l3%203%205-6%22/%3E%3C/svg%3E");
+--glyph-log:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.9%22%3E%3Cpath%20d%3D%22M5%203h14v18H5zM9%208h6M9%2012h6M9%2016h3%22/%3E%3C/svg%3E");
+--glyph-filter:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.9%22%3E%3Cpath%20d%3D%22M3%204h18l-7%209v6l-4%202v-8z%22/%3E%3C/svg%3E");
+}
+#dailyKpiGrid .mini-kpi:nth-child(1){--va-symbol:var(--glyph-tv)}
+#dailyKpiGrid .mini-kpi:nth-child(2){--va-symbol:var(--glyph-spot)}
+#dailyKpiGrid .mini-kpi:nth-child(3){--va-symbol:var(--glyph-brand)}
+#dailyKpiGrid .mini-kpi:nth-child(4){--va-symbol:var(--glyph-unit)}
+#fullTimelineKpis .mini-kpi:nth-child(1){--va-symbol:var(--glyph-tv)}
+#fullTimelineKpis .mini-kpi:nth-child(2){--va-symbol:var(--glyph-spot)}
+#fullTimelineKpis .mini-kpi:nth-child(3){--va-symbol:var(--glyph-unit)}
+#fullTimelineKpis .mini-kpi:nth-child(4){--va-symbol:var(--glyph-brand)}
+#brandStats .mini-kpi:nth-child(1){--va-symbol:var(--glyph-tv)}
+#brandStats .mini-kpi:nth-child(2){--va-symbol:var(--glyph-spot)}
+#brandStats .mini-kpi:nth-child(3){--va-symbol:var(--glyph-unit)}
+#brandStats .mini-kpi:nth-child(4){--va-symbol:var(--glyph-date)}
+#picReportKpis .mini-kpi:nth-child(1){--va-symbol:var(--glyph-done)}
+#picReportKpis .mini-kpi:nth-child(2){--va-symbol:var(--glyph-date)}
+#picReportKpis .mini-kpi:nth-child(3){--va-symbol:var(--glyph-spot)}
+#picReportKpis .mini-kpi:nth-child(4){--va-symbol:var(--glyph-brand)}
+#picReportKpis .mini-kpi:nth-child(5){--va-symbol:var(--glyph-tv)}
+#auditLogKpis .mini-kpi:nth-child(1){--va-symbol:var(--glyph-log)}
+#auditLogKpis .mini-kpi:nth-child(2){--va-symbol:var(--glyph-date)}
+#auditLogKpis .mini-kpi:nth-child(3){--va-symbol:var(--glyph-user)}
+#auditLogKpis .mini-kpi:nth-child(4){--va-symbol:var(--glyph-filter)}
+.management-report-grid .broadcast-kpi:nth-child(1){--va-symbol:var(--glyph-date)}
+.management-report-grid .broadcast-kpi:nth-child(2){--va-symbol:var(--glyph-spot)}
+.management-report-grid .broadcast-kpi:nth-child(3){--va-symbol:var(--glyph-brand)}
+.management-report-grid .broadcast-kpi:nth-child(4){--va-symbol:var(--glyph-unit)}
+/* Narrow filters, calendar states and modal surfaces */
+#waGeneratorView .wa-generator-header::before,#waGeneratorView .wa-generator-header::after{display:none}
+#waGeneratorView .wa-program-button.is-selected span,#waGeneratorView .wa-program-button.is-selected strong{color:var(--sky)}
+#waGeneratorView .wa-program-button:not(.is-selected) span{color:var(--va-muted)}
+#waGeneratorView .wa-generator-date strong,#waGeneratorView .wa-generator-date span{color:var(--sky)}
+#waGeneratorView .wa-assignment-item,#waGeneratorView .wa-assignment-detail{min-width:0;overflow-wrap:anywhere}
+#brandView .calendar-day.calendar-day--past,#fullTimelineView .full-calendar-day.full-calendar-past{background:var(--va-head);border-color:var(--va-line)}
+#brandView .calendar-day.calendar-day--past .calendar-day-number,#fullTimelineView .full-calendar-day.full-calendar-past .full-calendar-day-head strong,
+#fullTimelineView .full-calendar-day.full-calendar-past .full-calendar-empty {color:var(--va-muted)}
+#brandView .calendar-day.today-day,#fullTimelineView .full-calendar-day.full-calendar-today{background:var(--sky-bg);box-shadow:inset 0 0 0 2px var(--va-action)}
+.modal-backdrop,.team-reminder-modal-backdrop{top:0;left:0;right:0;bottom:0}
+@media(min-width:761px){
+ #brandView .filter-panel .brand-filter-controls {grid-template-columns:1.45fr .72fr .86fr .88fr 1.1fr 1.1fr .84fr}
+ #fullTimelineView .filter-panel .brand-filter-controls{grid-template-columns:.8fr .9fr 1fr 1.2fr 1.25fr .85fr}
+ #brandView .brand-filter-controls>*,#fullTimelineView .brand-filter-controls>*{min-width:0}
+ #brandView .filter-panel select,#fullTimelineView .filter-panel select{min-width:0;width:100%}
+}
+@media(min-width:761px) and (max-width:1200px){
+ #brandView .filter-panel .brand-filter-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #fullTimelineView .filter-panel .brand-filter-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #brandView .filter-panel .brand-filter-controls label:first-child{grid-column:span 2}
+ .app-shell .view:not(#dashboardView) .section-intro{flex-wrap:wrap}
+ .app-shell .view:not(#dashboardView) .section-intro--actions .section-action-group{justify-content:flex-start}
+}
+@media(min-width:1181px) and (max-width:1400px){
+ body:not([data-active-view=dashboard]) .topnav-list>.nav-item,
+ body:not([data-active-view=dashboard]) .topnav-list .nav-group-toggle {padding-inline:9px;font-size:13px}
+ body:not([data-active-view=dashboard]) #authUserName{display:none}
+ body:not([data-active-view=dashboard]) #profileMenuButton{width:auto;min-width:0}
+}
+@media(max-width:760px){
+ .app-shell .view:not(#dashboardView) .toolbar.mobile-filter-shell{grid-row-gap:9px}
+ .app-shell .view:not(#dashboardView) .section-intro{align-items:stretch}
+ #brandView .filter-panel.mobile-filter-shell.is-open .brand-filter-controls,
+ #fullTimelineView .filter-panel.mobile-filter-shell.is-open .brand-filter-controls{grid-template-columns:minmax(0,1fr);gap:10px}
+ .app-shell .view:not(#dashboardView) .brand-filter-controls>* {min-width:0;max-width:100%}
+ #waGeneratorView .wa-generator-date {width:100%;min-width:0}
+ .app-shell .view:not(#dashboardView) .table-wrap {max-width:100%}
+}
+#plotForm .form-section.schedule-section {background:var(--wash);border-color:var(--va-line)}
+#plotForm .form-section .form-section-title>span{background:var(--sky-bg);color:var(--sky);border-radius:10px}
+#plotForm .schedule-section .form-section-title>span{background:var(--mint-bg);color:var(--mint)}
+
+/* Night theme: surfaces, data and controls */
+html[data-theme=dark] body[data-active-view] {
+ --va-ink:#eff5ff; --va-muted:#b3c6df; --va-action:#94ccff; --va-line:#30465f;
+ --va-nav:rgba(13,28,49,.96); --va-glass:rgba(17,34,56,.97); --va-head:#1c3553;
+ --paper:#112238; --wash:#0b192c; --hover:#1c3857; --ring:#60b4ff55;
+ --sky:#a7d5ff; --sky-bg:#163d64; --amber:#ffda93; --amber-bg:#483419;
+ --mint:#92efc7; --mint-bg:#0d4037; --red:#ffb8c4; --red-bg:#502438;
+ --violet:#d6c3ff; --violet-bg:#352856; --alert-line:#864056; --alert-row:#301f30;
+ scrollbar-color:#475e78 #0a1525;
+}
+html[data-theme=dark] body[data-active-view]:not([data-active-view=dashboard]){
+ background:radial-gradient(ellipse at 85% 0%,#122947,transparent 58%),#071322;
+ background-attachment:fixed;
+}
+html[data-theme=dark] body[data-active-view] .app-topbar .app-topbar-inner,
+html[data-theme=dark] .app-shell .nav-submenu,html[data-theme=dark] .app-shell .profile-menu-panel{
+ border-color:var(--va-line);box-shadow:0 6px 24px #0003
+}
+html[data-theme=dark] .app-shell .nav-group-toggle:hover,
+html[data-theme=dark] .app-shell .nav-subitem:not(.active):hover,
+html[data-theme=dark] .app-shell .profile-menu-panel button:hover{background:var(--hover);color:var(--va-ink)}
+html[data-theme=dark] .theme-switch-track {background:#183c67;border-color:#426692}
+html[data-theme=dark] .theme-switch-thumb {background:#285588}
+html[data-theme=dark] .theme-switch-icon--moon {color:#fff;fill:currentColor}
+html[data-theme=dark] .app-shell .top-date-control,
+html[data-theme=dark] .app-shell .top-date-control input {background:var(--wash);color:var(--va-ink);border-color:var(--va-line)}
+html[data-theme=dark] .app-shell .top-date-control span,
+html[data-theme=dark] .app-shell .footer-meta span{color:var(--va-muted)}
+html[data-theme=dark] #dashboardView .hero-greeting-main,
+html[data-theme=dark] #dashboardView .mobile-greeting-period {color:#91d2ff;text-shadow:0 3px 18px #07274d66}
+html[data-theme=dark] #dashboardView .hero-greeting-name,
+html[data-theme=dark] #dashboardView .mobile-greeting-name {color:#f4f8ff;text-shadow:0 3px 14px #05122766}
+html[data-theme=dark] #dashboardView .hero-reminder-lead strong,
+html[data-theme=dark] #dashboardView .hero-reminder-lead .hero-highlight{color:#ffa2b1}
+html[data-theme=dark] #dashboardView .va-metric{border-color:var(--va-line)}
+html[data-theme=dark] #dashboardView .va-metric:nth-child(1) svg{background:var(--mint-bg);color:var(--mint)}
+html[data-theme=dark] #dashboardView .va-metric:nth-child(2) svg{background:var(--amber-bg);color:var(--amber)}
+html[data-theme=dark] #dashboardView .va-metric:nth-child(3) svg{background:var(--sky-bg);color:var(--sky)}
+html[data-theme=dark] #dashboardView .va-metric:nth-child(4) svg{background:var(--violet-bg);color:var(--violet)}
+html[data-theme=dark] #dashboardView .dashboard-today-status-select {background-color:var(--amber-bg);color:var(--amber)}
+html[data-theme=dark] #dashboardView .is-ready .dashboard-today-status-select{background-color:var(--sky-bg);color:var(--sky)}
+html[data-theme=dark] #dashboardView .is-complete .dashboard-today-status-select{background-color:var(--mint-bg);color:var(--mint)}
+html[data-theme=dark] #dashboardView .is-alert .dashboard-today-status-select{background-color:var(--red-bg);color:var(--red)}
+html[data-theme=dark] #dashboardView .dashboard-today-status-select option{color:var(--va-ink);background:var(--paper)}
+html[data-theme=dark] #dashboardView .dashboard-today-table .dashboard-today-mobile-copy>small{color:var(--va-muted)!important}
+html[data-theme=dark] #dashboardView .dashboard-today-table .dashboard-today-mobile-copy>strong{color:var(--va-ink)!important}
+html[data-theme=dark] #dashboardView .dashboard-today-table .dashboard-today-version{color:#c4d6ed}
+html[data-theme=dark] #dashboardWeekAgenda .dw-date,
+html[data-theme=dark] #dashboardWeekAgenda .dw-spots,
+html[data-theme=dark] #dashboardKpiChart .dk-summary strong,
+html[data-theme=dark] .app-shell .view .management-detail-table td strong{color:var(--va-action)}
+html[data-theme=dark] #dashboardWeekAgenda .dw-days button.is-selected,
+html[data-theme=dark] #dashboardWeekAgenda .dw-days button:hover{color:var(--sky);background:var(--sky-bg);border-color:#447ab0}
+html[data-theme=dark] #dashboardWeekAgenda .dw-days button.is-selected span,
+html[data-theme=dark] #dashboardWeekAgenda .dw-days button.is-selected small{color:var(--va-ink)}
+html[data-theme=dark] #dashboardWeekAgenda .dw-agenda{background:var(--wash);border:1px solid var(--va-line)}
+html[data-theme=dark] #dashboardKpiChart .dk-axis{fill:#c4d6ed}
+html[data-theme=dark] #dashboardKpiChart svg line {opacity:.23}
+html[data-theme=dark] #dashboardKpiChart .dk-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+/* Override the legacy forced light backgrounds on alert rows. */
+html[data-theme=dark] body:not(.snapshot-capture-mode) .spot-zero,
+html[data-theme=dark] body:not(.snapshot-capture-mode) .spot-status-alert,
+html[data-theme=dark] body:not(.snapshot-capture-mode) .badge.cancel,
+html[data-theme=dark] #dashboardView .dashboard-today-table .dashboard-today-mobile-spot.spot-zero,
+html[data-theme=dark] #fullTimelineView .full-calendar-event.is-zero-spot .full-calendar-spot,
+html[data-theme=dark] .modal .zero-spot-input{
+ background:var(--red-bg)!important;color:var(--red)!important;border-color:var(--alert-line)!important
+}
+html[data-theme=dark] .mobile-agenda-spot.spot-zero small,
+html[data-theme=dark] #dashboardView .dashboard-today-mobile-spot.spot-zero small{color:var(--red)!important}
+html[data-theme=dark] body:not(.snapshot-capture-mode) .view table tbody tr:has(.spot-zero,.badge.cancel) td,
+html[data-theme=dark] .schedule-row:has(.zero-spot-input) td{
+ background:var(--alert-row)!important;border-color:#5f3447!important
+}
+html[data-theme=dark] .view .full-calendar-event.is-zero-spot,
+html[data-theme=dark] #fullTimelineView .full-calendar-event-row.is-zero-spot{
+ background:var(--alert-row)!important;border-color:var(--alert-line)!important;color:var(--red)!important
+}
+html[data-theme=dark] .view :is(.calendar-event,.day-event,.attention-item,.upcoming-item,.batch-item,.full-brand-list span):has(.spot-zero),
+html[data-theme=dark] .view :is(.calendar-event,.day-event):has(.spot-zero) small{
+ background:var(--alert-row)!important;border-color:var(--alert-line)!important;color:var(--red)!important
+}
+html[data-theme=dark] #fullTimelineView .full-unit-summary-head>span{background:var(--sky-bg);color:var(--sky);display:inline-flex;align-items:center}
+html[data-theme=dark] #fullTimelineView .full-calendar-day.full-calendar-past,
+html[data-theme=dark] #brandView .calendar-day.calendar-day--past {background:var(--wash);border-color:#223751}
+html[data-theme=dark] .view .mobile-month-day.is-selected,
+html[data-theme=dark] .view .mobile-month-day.is-selected.has-events,
+html[data-theme=dark] .view .mobile-month-day.is-selected.has-alert{background:#124d91;color:white;box-shadow:inset 0 0 0 1px #79beff}
+html[data-theme=dark] .app-shell .view .unit-label--fallback {background:#152f4f;border-color:#34567c}
+html[data-theme=dark] .app-shell .view .unit-label--fallback .unit-logo-fallback{color:#b4deff}
+html[data-theme=dark] .app-shell .view .table-wrap {scrollbar-color:#4c657f #0d1c31}
+html[data-theme=dark] .app-shell .view .table-wrap tbody tr:hover td {background-color:var(--hover)}
+html[data-theme=dark] body[data-active-view] .app-shell .view .plot-multi-filter-toggle,
+html[data-theme=dark] body[data-active-view] .app-shell .view .search-box,
+html[data-theme=dark] .modal-backdrop .modal input:not([type=checkbox]):not([type=radio]):not([type=file]),
+html[data-theme=dark] .modal-backdrop .modal select,html[data-theme=dark] .modal-backdrop .modal textarea,
+html[data-theme=dark] .app-shell .view:not(#dashboardView) select{
+ background-color:var(--wash);border-color:#405979;color:var(--va-ink)
+}
+html[data-theme=dark] .app-shell .view .search-box input:not([type=checkbox]):not([type=radio]){background:transparent}
+html[data-theme=dark] body[data-active-view] .app-shell .view .plot-multi-filter.has-selection .plot-multi-filter-toggle,
+html[data-theme=dark] body[data-active-view] .app-shell .view .plot-multi-filter.is-open .plot-multi-filter-toggle{
+ background:var(--sky-bg);border-color:var(--va-action)
+}
+html[data-theme=dark] .app-shell .view .plot-multi-filter-menu,html[data-theme=dark] .app-shell .view .plot-multi-filter-search{background:var(--paper);border-color:#405979}
+html[data-theme=dark] .modal-backdrop .modal .form-section,html[data-theme=dark] #plotForm .form-section.schedule-section{background:#142943;border-color:var(--va-line)}
+html[data-theme=dark] body[data-active-view] input:focus-visible,
+html[data-theme=dark] body[data-active-view] select:focus-visible,
+html[data-theme=dark] body[data-active-view] textarea:focus-visible{outline:2px solid #82c7ff;outline-offset:1px}
+html[data-theme=dark] #authGate .auth-password-field input:-webkit-autofill {
+ -webkit-text-fill-color:var(--title);box-shadow:inset 0 0 0 60px var(--field);caret-color:var(--title)
+}
+@media(max-width:760px){
+ html[data-theme=dark] body:not(.snapshot-capture-mode) .view table.mobile-card-table tbody tr td{background:var(--paper)!important;border-color:var(--va-line)}
+ html[data-theme=dark] body:not(.snapshot-capture-mode) .view table.mobile-card-table tbody tr .mobile-card-action{background:var(--wash)!important}
+ html[data-theme=dark] #dashboardView .dashboard-today-table tbody tr.dashboard-today-row {background:var(--paper)!important;border-color:var(--va-line)!important}
+}
+html[data-theme=dark] body[data-active-view] .app-shell .view:not(#dashboardView) .unit-label--fallback .unit-logo-fallback{color:#d8f0ff}
+html[data-theme=dark] #dashboardView .dashboard-today-table .dashboard-today-mobile-spot.spot-zero{background:transparent!important;color:#ffabb9!important}
+html[data-theme=dark] #dashboardView .dashboard-today-table .dashboard-today-mobile-spot.spot-zero small{color:#ffb8c4!important}
+html[data-theme=dark] #dashboardWeekAgenda .dw-date > span{margin-inline-start:8px}
+
+#monthlyReportView .monthly-period {
+ display:grid;grid-template-columns:minmax(135px,1fr) minmax(100px,.72fr) minmax(156px,1.3fr);
+ width:min(100%,540px);max-width:100%;gap:12px;align-items:end;
+}
+#monthlyReportView .monthly-period label {min-width:0;color:var(--va-muted)}
+#monthlyReportView .monthly-period select {width:100%;min-width:0;padding-inline:12px;font-size:14px}
+@media(max-width:1050px){
+ #monthlyReportView .monthly-period {width:100%}
+}
+@media(max-width:600px){
+ #monthlyReportView .monthly-period {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}
+ #monthlyReportView .monthly-period label:last-child {grid-column:1/-1}
+ #monthlyReportView .monthly-period select {font-size:16px}
+}
